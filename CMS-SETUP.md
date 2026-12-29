@@ -110,12 +110,9 @@ Haken bei der Domain. Dann **Enforce HTTPS** anhaken (Zertifikat kommt in ~15 Mi
 ## Kontaktformular
 
 Das Formular auf `contact.html` läuft über **[Web3Forms](https://web3forms.com)**
-(gratis, kein Account). Einrichten:
-
-1. Auf [web3forms.com](https://web3forms.com) die eigene E-Mail eingeben → Access Key
-   kommt per Mail.
-2. In [`contact.html`](contact.html) `REPLACE_WITH_WEB3FORMS_ACCESS_KEY` durch den
-   Key ersetzen, committen.
+(gratis). Der Access Key steht in [`contact.html`](contact.html) im Feld `access_key`
+und ist öffentlich, also kein Geheimnis. Empfänger-Adresse und Einsendungen:
+[app.web3forms.com](https://app.web3forms.com).
 
 Einsendungen kommen dann direkt als E-Mail. Spam-Schutz (Honeypot) ist eingebaut.
 

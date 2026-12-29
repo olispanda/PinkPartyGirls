@@ -46,11 +46,11 @@
 
   <section style="padding-top:0;">
     <div class="container contact-grid">
-      <!-- Contact form via Web3Forms (https://web3forms.com) — free, no account
-           dashboard needed. Get an access key by entering your email at
-           web3forms.com, then paste it into the access_key field below. -->
+      <!-- Contact form via Web3Forms (https://web3forms.com) — the access key
+           is public by design. Recipient and spam settings live in the
+           dashboard at app.web3forms.com. -->
       <form id="contact-form" action="https://api.web3forms.com/submit" method="POST">
-        <input type="hidden" name="access_key" value="REPLACE_WITH_WEB3FORMS_ACCESS_KEY" />
+        <input type="hidden" name="access_key" value="aa86460a-eb3e-4f14-88c9-eea1ca461741" />
         <input type="hidden" name="subject" value="Neue Nachricht über die Pink Party Girls Website" />
         <input type="hidden" name="from_name" value="Pink Party Girls Website" />
         <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true" />
@@ -119,25 +119,19 @@
       var form = document.getElementById("contact-form");
       if (!form || !window.fetch) return;
       var status = document.getElementById("contact-form__status");
+
+      // Sending failed: keep the typed message and offer the direct address.
+      function showError() {
+        var mail = document.querySelector('[data-cms="booking-email"]').cloneNode(true);
+        status.textContent = "Das hat leider nicht geklappt. Schreib uns bitte direkt an ";
+        status.appendChild(mail);
+        form.querySelector('button[type="submit"]').disabled = false;
+      }
+
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         var btn = form.querySelector('button[type="submit"]');
         var data = Object.fromEntries(new FormData(form).entries());
-
-        // Until a real Web3Forms key is set, open the visitor's mail app with
-        // the message filled in, so the band can still be reached.
-        if (data.access_key === "REPLACE_WITH_WEB3FORMS_ACCESS_KEY") {
-          var mail = document.querySelector('[data-cms="booking-email"]');
-          status.hidden = false;
-          status.textContent =
-            "Dein Mailprogramm sollte sich jetzt öffnen. Falls nicht, schreib uns direkt an " +
-            mail.textContent + ".";
-          window.location.href =
-            mail.getAttribute("href") +
-            "?subject=" + encodeURIComponent("Nachricht von " + data.name) +
-            "&body=" + encodeURIComponent(data.message + "\n\n" + data.name + "\n" + data.email);
-          return;
-        }
 
         btn.disabled = true;
         status.hidden = false;
@@ -153,13 +147,12 @@
               form.reset();
               status.textContent = "Danke! Deine Nachricht ist unterwegs.";
             } else {
-              status.textContent = "Hat nicht geklappt: " + (res.message || "Bitte später erneut versuchen.");
-              btn.disabled = false;
+              console.warn("[contact]", res.message);
+              showError();
             }
           })
           .catch(function () {
-            status.textContent = "Netzwerkfehler – bitte später erneut versuchen.";
-            btn.disabled = false;
+            showError();
           });
       });
     })();
