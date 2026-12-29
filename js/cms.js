@@ -40,6 +40,14 @@
     all(selector, root).forEach(function (node) { node.textContent = value; });
   }
 
+  // Editors tend to paste a URL behind the "#" placeholder ("#https://...")
+  // or leave out the protocol ("www..."). Both would be dead links, so repair
+  // them here. Returns "" when there is no real link.
+  function cleanUrl(value) {
+    var url = String(value == null ? "" : value).trim().replace(/^#+\s*(?=https?:|www\.|$)/i, "");
+    return /^www\./i.test(url) ? "https://" + url : url;
+  }
+
   function isExternal(url) {
     return /^(https?:)?\/\//i.test(url || "");
   }
@@ -57,9 +65,9 @@
 
     if (Array.isArray(data.social)) {
       var html = data.social
-        .filter(function (item) { return item && item.label; })
+        .filter(function (item) { return item && item.label && cleanUrl(item.url); })
         .map(function (item) {
-          var url = item.url || "#";
+          var url = cleanUrl(item.url);
           return '<a href="' + esc(url) + '"' + linkAttrs(url) + ">" + esc(item.label) + "</a>";
         })
         .join("\n");
@@ -216,11 +224,11 @@
           var meta = [r.type, r.year].filter(Boolean).join(" &middot; ");
 
           var links = [
-            ["Spotify", r.spotify],
-            ["Apple Music", r.apple],
-            ["YouTube", r.youtube],
+            ["Spotify", cleanUrl(r.spotify)],
+            ["Apple Music", cleanUrl(r.apple)],
+            ["YouTube", cleanUrl(r.youtube)],
           ]
-            .filter(function (x) { return x[1] && x[1] !== "#"; })
+            .filter(function (x) { return x[1]; })
             .map(function (x) {
               return '<a href="' + esc(x[1]) + '"' + linkAttrs(x[1]) + ">" + x[0] + "</a>";
             })
@@ -273,13 +281,13 @@
   function showItemHTML(s) {
     var dt = showDate(s.date);
     var isFree = !!s.free;
-    var hasLink = s.tickets_url && s.tickets_url !== "#";
+    var url = cleanUrl(s.tickets_url);
     var label = isFree ? "Auf Kollekte" : "Tickets";
-    var ticket =
-      '<a href="' + esc(hasLink ? s.tickets_url : "#") + '"' +
-      (hasLink ? linkAttrs(s.tickets_url) : "") +
-      ' class="btn btn--outline' + (hasLink ? " btn--external" : "") + '">' +
-      label + "</a>";
+    // No link, no button: one that goes nowhere just looks broken.
+    var ticket = url
+      ? '<a href="' + esc(url) + '"' + linkAttrs(url) +
+        ' class="btn btn--outline btn--external">' + label + "</a>"
+      : "";
     var tag = isFree ? ' <span class="show__tag">Auf Kollekte</span>' : "";
     var time = showTime(s.date);
     var location = (time ? time + " &middot; " : "") + esc(s.location);

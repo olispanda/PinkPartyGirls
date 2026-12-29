@@ -73,19 +73,19 @@
       <div class="contact-info">
         <div class="info-block">
           <h3>Booking</h3>
-          <p><a href="mailto:booking@pinkpartygirls.placeholder" data-cms="booking-email">booking@pinkpartygirls.placeholder</a></p>
+          <p><a href="mailto:pinkpartygirls@gmx.ch" data-cms="booking-email">pinkpartygirls@gmx.ch</a></p>
         </div>
         <div class="info-block">
           <h3>Press</h3>
-          <p><a href="mailto:press@pinkpartygirls.placeholder" data-cms="press-email">press@pinkpartygirls.placeholder</a></p>
+          <p><a href="mailto:pinkpartygirls@gmx.ch" data-cms="press-email">pinkpartygirls@gmx.ch</a></p>
         </div>
         <div class="info-block">
           <h3>Follow</h3>
           <div class="social-list" data-cms="social">
-            <a href="#">Instagram</a>
-            <a href="#">TikTok</a>
-            <a href="#">Spotify</a>
-            <a href="#">YouTube</a>
+            <a href="https://www.instagram.com/pink_party_girls?stkn=MWdvYzdxbDUyZ3FnOQ==" target="_blank" rel="noopener">Instagram</a>
+            <a href="https://www.tiktok.com/@pinkparty_girls?_r=1&amp;_t=ZN-99XRSB3O3pW" target="_blank" rel="noopener">TikTok</a>
+            <a href="https://www.facebook.com/profile.php?id=61593205259534" target="_blank" rel="noopener">Facebook</a>
+            <a href="https://youtube.com/@pink_party_girls?si=WP4iL1e9pLCDX-cL" target="_blank" rel="noopener">YouTube</a>
           </div>
         </div>
       </div>
@@ -99,10 +99,10 @@
       <p class="footer__copy" data-cms="footer-copy">Pink Party Girls &mdash; 2026 &copy;</p>
       <span class="footer__mark" aria-hidden="true">u</span>
       <div class="social-list footer__social" data-cms="social">
-        <a href="#">Instagram</a>
-        <a href="#">TikTok</a>
-        <a href="#">Spotify</a>
-        <a href="#">YouTube</a>
+        <a href="https://www.instagram.com/pink_party_girls?stkn=MWdvYzdxbDUyZ3FnOQ==" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.tiktok.com/@pinkparty_girls?_r=1&amp;_t=ZN-99XRSB3O3pW" target="_blank" rel="noopener">TikTok</a>
+        <a href="https://www.facebook.com/profile.php?id=61593205259534" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://youtube.com/@pink_party_girls?si=WP4iL1e9pLCDX-cL" target="_blank" rel="noopener">YouTube</a>
       </div>
     </div>
   </footer>
@@ -123,6 +123,22 @@
         e.preventDefault();
         var btn = form.querySelector('button[type="submit"]');
         var data = Object.fromEntries(new FormData(form).entries());
+
+        // Until a real Web3Forms key is set, open the visitor's mail app with
+        // the message filled in, so the band can still be reached.
+        if (data.access_key === "REPLACE_WITH_WEB3FORMS_ACCESS_KEY") {
+          var mail = document.querySelector('[data-cms="booking-email"]');
+          status.hidden = false;
+          status.textContent =
+            "Dein Mailprogramm sollte sich jetzt öffnen. Falls nicht, schreib uns direkt an " +
+            mail.textContent + ".";
+          window.location.href =
+            mail.getAttribute("href") +
+            "?subject=" + encodeURIComponent("Nachricht von " + data.name) +
+            "&body=" + encodeURIComponent(data.message + "\n\n" + data.name + "\n" + data.email);
+          return;
+        }
+
         btn.disabled = true;
         status.hidden = false;
         status.textContent = "Wird gesendet …";

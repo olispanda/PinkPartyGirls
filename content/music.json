@@ -8,7 +8,7 @@
       "teaser": "/Assets/uploads/POPUP26_Aint-nobody.mp4",
       "spotify": "#",
       "apple": "#",
-      "youtube": "#https://www.youtube.com/watch?v=Ac-oWBHygv8&list=RDAc-oWBHygv8&start_radio=1"
+      "youtube": "https://www.youtube.com/watch?v=Ac-oWBHygv8&list=RDAc-oWBHygv8&start_radio=1"
     },
     {
       "title": "Crazy",
@@ -17,7 +17,7 @@
       "teaser": "/Assets/uploads/POPUP26_Crazy.mp4",
       "spotify": "#",
       "apple": "#",
-      "youtube": "#https://www.youtube.com/watch?v=JcgEnFF8hNI&list=RDJcgEnFF8hNI&start_radio=1"
+      "youtube": "https://www.youtube.com/watch?v=JcgEnFF8hNI&list=RDJcgEnFF8hNI&start_radio=1"
     },
     {
       "title": "Scharlachrot",
@@ -26,7 +26,7 @@
       "teaser": "/Assets/uploads/POPUP26_Scharlachrot.mp4",
       "spotify": "#",
       "apple": "#",
-      "youtube": "#https://www.youtube.com/watch?v=7mKbluvlWJQ"
+      "youtube": "https://www.youtube.com/watch?v=7mKbluvlWJQ"
     }
   ]
 }
