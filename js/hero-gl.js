@@ -332,6 +332,24 @@
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduceMotion) return;
 
+    /* The autoplay attribute alone is not enough: Safari may leave the video
+       paused. Ask again once it has data (also after js/cms.js swaps the
+       file), when the tab comes back, and on the first touch or click, which
+       is what iOS insists on in Low Power Mode. */
+    if (video) {
+      var keepPlaying = function () {
+        if (!video.paused || document.hidden) return;
+        var p = video.play();
+        if (p && p.catch) p.catch(function () { /* refused; the next event retries */ });
+      };
+      video.addEventListener("loadeddata", keepPlaying);
+      document.addEventListener("visibilitychange", keepPlaying);
+      window.addEventListener("pageshow", keepPlaying);
+      document.addEventListener("touchend", keepPlaying, { passive: true });
+      document.addEventListener("click", keepPlaying);
+      keepPlaying();
+    }
+
     var canvas = document.createElement("canvas");
     canvas.className = "hero-gl";
     canvas.setAttribute("aria-hidden", "true");
@@ -377,14 +395,23 @@
        handed over as an SVG: only its alpha is used, the colour comes from
        --accent in the shader, so the hue picker keeps working.
 
-       Except when the upload has no transparency (a JPG, or a PNG with a
-       solid background): its alpha is 1 everywhere and the tint would turn it
-       into a blank pink square. Those are drawn in their own colours. */
-    function isOpaque(cx, w, h) {
+       Except when the logo has several colours of its own (black letters
+       with a pink edge, or a file with a solid background): the tint would
+       flatten it into a single pink shape. Those keep their own colours. */
+    function isMulticolour(cx, w, h) {
       try {
         var px = cx.getImageData(0, 0, w, h).data;
-        for (var i = 3; i < px.length; i += 4) if (px[i] < 250) return false;
-        return true;
+        var first = -1;
+        for (var i = 0; i < px.length; i += 4) {
+          if (px[i + 3] < 250) continue; // soft edges say nothing reliable
+          if (first < 0) first = i;
+          else if (
+            Math.abs(px[i] - px[first]) > 40 ||
+            Math.abs(px[i + 1] - px[first + 1]) > 40 ||
+            Math.abs(px[i + 2] - px[first + 2]) > 40
+          ) return true;
+        }
+        return false;
       } catch (e) {
         return false;
       }
@@ -402,7 +429,7 @@
         c.height = h;
         var cx = c.getContext("2d");
         cx.drawImage(img, 0, 0, w, h);
-        gl.uniform1f(U.uLogoOwn, isOpaque(cx, w, h) ? 1 : 0);
+        gl.uniform1f(U.uLogoOwn, isMulticolour(cx, w, h) ? 1 : 0);
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, logoTex);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

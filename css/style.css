@@ -388,7 +388,7 @@ body.over-hero .nav {
   display: flex;
   align-items: center;
   font-family: var(--font-shapes);
-  font-size: 32px;
+  font-size: 52px;
   line-height: 1;
   color: var(--accent);
   transition: transform 0.2s ease;
@@ -1897,10 +1897,16 @@ html.js-anim .reveal.is-in {
   will-change: transform;
 }
 
-.slide-home.is-gl .slide-home__video,
 .slide-home.is-gl .slide-home__overlay,
 .slide-home.is-gl .slide-home__logo {
   visibility: hidden;
+}
+
+/* Not visibility: the video has to keep running, js/hero-gl.js reads its
+   frames. Safari and Firefox pause (or never start) an autoplay video that
+   is visibility: hidden, which froze the hero on a single frame. */
+.slide-home.is-gl .slide-home__video {
+  opacity: 0;
 }
 
 /* The bubble lives only on the home page, inside the hero scene. Other
