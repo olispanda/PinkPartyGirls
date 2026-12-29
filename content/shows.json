@@ -9,15 +9,32 @@
       "free": true
     },
     {
-      "date": "2026-09-17T10:56",
+      "date": "2027-05-09T10:15",
+      "title": "Grandprix Winterthur",
+      "free": true
+    },
+    {
+      "date": "2027-05-14T10:56",
       "title": "Roxy Zürich",
       "location": "Zinistrasse 7, 8004 Zürich",
+      "free": true
+    },
+    {
+      "date": "2027-06-10T18:08",
+      "title": "Street Music Nights Schaffausen",
+      "location": "Stadthausgasse, Altstadt, Schaffhausen",
       "free": true
     },
     {
       "date": "2027-06-18T19:00",
       "title": "Café Kunterbunt",
       "location": "Bachtelstrasse 72, 8400 Winterthur",
+      "free": true
+    },
+    {
+      "date": "2027-06-26T18:19",
+      "title": "Konsi Festival",
+      "location": "Konservatorium Winterthur Tössertobelstrasse 1, 8400 Winterthur",
       "free": true
     }
   ]
