@@ -12,15 +12,18 @@
   }
 
   // [selector, speed, maxPx] — speed > 0 lags behind the scroll (depth),
-  // speed < 0 leads it slightly.
+  // speed < 0 leads it slightly. A trailing `true` measures from the scroll
+  // position instead of the screen centre: page headers sit at the very top,
+  // so centre-based drift pushed them down into the content before any
+  // scrolling had happened.
   var CONFIG = [
     [".slide-home__video", 0.28, 150],
     [".slide-home__overlay", 0.16, 110],
     [".slide-home__logo", -0.12, 90],
-    [".page-header .section-title", 0.07, 46],
-    [".page-header .section-lede", 0.13, 46],
+    [".page-header .section-title", 0.07, 46, true],
+    [".page-header .section-lede", 0.13, 46, true],
     ["blockquote", 0.08, 50],
-    [".member__photo", 0.06, 38],
+    [".member__photo", 0.06, 10] /* small: the name sits 1rem below */,
     [".teaser__art", 0.1, 60]
   ];
 
@@ -31,7 +34,7 @@
     CONFIG.forEach(function (cfg) {
       document.querySelectorAll(cfg[0]).forEach(function (el) {
         el.setAttribute("data-parallax", "");
-        items.push({ el: el, speed: cfg[1], max: cfg[2] });
+        items.push({ el: el, speed: cfg[1], max: cfg[2], fromTop: !!cfg[3] });
       });
     });
   }
@@ -45,7 +48,7 @@
       var it = items[i];
       var r = it.el.getBoundingClientRect();
       if (r.bottom < -300 || r.top > vh + 300) continue;
-      var dist = r.top + r.height / 2 - vh / 2;
+      var dist = it.fromTop ? -window.scrollY : r.top + r.height / 2 - vh / 2;
       var y = dist * -it.speed;
       if (y > it.max) y = it.max;
       else if (y < -it.max) y = -it.max;

@@ -3,13 +3,30 @@ document.addEventListener("DOMContentLoaded", function () {
   var links = document.querySelector(".nav__links");
 
   if (toggle && links) {
+    var setOpen = function (open) {
+      document.body.classList.toggle("nav-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+
     toggle.addEventListener("click", function () {
-      document.body.classList.toggle("nav-open");
+      setOpen(!document.body.classList.contains("nav-open"));
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !document.body.classList.contains("nav-open")) return;
+      setOpen(false);
+      toggle.focus();
+    });
+
+    // Rotating or widening past the breakpoint (see style.css) brings the
+    // inline menu back — an open overlay must not leave the page locked.
+    window.matchMedia("(max-width: 860px)").addEventListener("change", function () {
+      setOpen(false);
     });
 
     links.querySelectorAll("a").forEach(function (link) {
       link.addEventListener("click", function () {
-        document.body.classList.remove("nav-open");
+        setOpen(false);
       });
     });
   }

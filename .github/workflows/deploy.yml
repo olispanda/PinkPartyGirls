@@ -28,6 +28,14 @@ jobs:
       - name: Inject social-preview (Open Graph) tags
         run: node scripts/inject-og.mjs
 
+      # Shrinks large uploads in _site only. Never blocks a deploy: if this
+      # fails, the original files go live.
+      - name: Optimize images and videos
+        continue-on-error: true
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
+          node scripts/optimize-media.mjs
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

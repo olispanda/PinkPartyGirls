@@ -88,7 +88,9 @@
   --cols: 4;                       /* 12-col grid collapses to 4 on mobile  */
   --content-max: 62rem;            /* content-well width for the snap slides */
   --tap-min: 44px;                 /* minimum touch target                  */
-  --gutter: clamp(1.25rem, 5vw, 2.5rem);  /* page side padding, fluid       */
+  /* Page side padding, fluid. Never less than the notch / rounded corner
+     inset, which matters on phones held sideways (viewport-fit=cover). */
+  --gutter: max(clamp(1.25rem, 5vw, 2.5rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 
 @media (min-width: 48rem) {
@@ -97,7 +99,9 @@
   }
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -179,11 +183,6 @@ p {
    both percentages resolve against the same containing block, so they agree. */
 .container {
   width: min(1200px, 100% - var(--gutter) * 2);
-  /* Bootstrap is loaded before this file and gives .container a breakpoint
-     max-width (1140px from 1200px up, 960px from 992px up). Those cut into
-     the column at some widths — between 1200 and 1400 the text sat 27px
-     inside the nav — so the site's own width is the only one that counts. */
-  max-width: none;
   margin-inline: auto;
   padding-inline: calc(
     (min(1200px, 100% - var(--gutter) * 2) - var(--grid-gutter) * 11) / 12
@@ -440,8 +439,10 @@ body.over-hero .nav {
 
 .nav__toggle {
   display: none;
-  width: 40px;
-  height: 40px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-right: -10px; /* the bars, not the tap area, sit on the gutter */
+  padding: 0;
   border: none;
   background: transparent;
   cursor: pointer;
@@ -454,23 +455,23 @@ body.over-hero .nav {
 .nav__toggle::after {
   content: "";
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 10px;
+  right: 10px;
   height: 2px;
   background: var(--accent);
   transition: transform 0.25s ease, opacity 0.25s ease, background 0.3s ease;
 }
 
 .nav__toggle::before {
-  top: 13px;
+  top: 15px;
 }
 
 .nav__toggle span {
-  top: 19px;
+  top: 21px;
 }
 
 .nav__toggle::after {
-  top: 25px;
+  top: 27px;
 }
 
 body.nav-open .nav__toggle::before {
@@ -501,19 +502,27 @@ body.nav-open .nav__toggle::after {
     z-index: 205;
     flex-direction: column;
     justify-content: center;
-    gap: 2rem;
+    gap: clamp(0.5rem, 3vh, 1.5rem);
     background: var(--surface);
     font-size: 1.4rem;
     transform: translateY(-100%);
     opacity: 0;
     pointer-events: none;
-    transition: transform 0.35s ease, opacity 0.35s ease;
+    /* Hidden, not just see-through: otherwise the closed menu's links still
+       take keyboard focus off-screen. */
+    visibility: hidden;
+    transition: transform 0.35s ease, opacity 0.35s ease, visibility 0.35s;
   }
 
   body.nav-open .nav__links {
     transform: translateY(0);
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+  }
+
+  body.nav-open {
+    overflow: hidden;
   }
 
   /* Full-screen menu open: drop the difference blend so the solid panel and
@@ -679,7 +688,10 @@ html.snap-page {
 .slide-home__logo {
   grid-column: 4 / 10;
   justify-self: center;
-  width: min(20rem, 82%);
+  /* The svh cap keeps the square logo inside the screen on phones held
+     sideways, where width alone would make it taller than the viewport. */
+  width: min(20rem, 82%, 58vh);
+  width: min(20rem, 82%, 58svh);
   position: relative;
   z-index: 2;
 }
@@ -697,7 +709,7 @@ html.snap-page {
 }
 
 .btn-dark-outline {
-  grid-column: 2 / 5;
+  grid-column: 2 / 12; /* room for any CMS label; justify-self keeps it compact */
   grid-row: 2;
   align-self: start;
   justify-self: start;
@@ -909,18 +921,40 @@ html.snap-page {
   grid-template-columns: repeat(2, 1fr);
 }
 
-@media (max-width: 960px) {
-  .grid--3,
-  .grid--4 {
-    grid-template-columns: repeat(2, 1fr);
+/* A line-up of exactly five fits one row on wide screens instead of leaving
+   the fifth member alone on a second one. */
+@media (min-width: 1100px) {
+  .grid--4:has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1.5rem;
   }
 }
 
-@media (max-width: 640px) {
-  .grid--2,
+@media (max-width: 1099.98px) {
   .grid--3,
   .grid--4 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+/* Three narrow cards side by side: keep long titles inside them. */
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .card .card__body h3 {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 699.98px) {
+  .grid--2,
+  .grid--3 {
     grid-template-columns: 1fr;
+  }
+
+  /* Portraits stay two-up on phones: one per row made the page endless. */
+  .grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
   }
 }
 
@@ -1008,6 +1042,7 @@ html.snap-page {
 }
 
 .card__body h3 {
+  overflow-wrap: anywhere;
   font-size: 1.2rem;
   margin-bottom: 0.35rem;
 }
@@ -1021,7 +1056,8 @@ html.snap-page {
 
 .card__links {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
   font-family: var(--font-ui);
   text-transform: uppercase;
   font-size: 0.75rem;
@@ -1118,7 +1154,13 @@ html.snap-page {
 
 @media (max-width: 640px) {
   .show {
-    grid-template-columns: 4.5rem 1fr;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  /* The badge usually wraps below the venue here; no indent then. */
+  .show__tag {
+    margin-left: 0;
   }
 
   .show .btn {
@@ -1209,6 +1251,11 @@ blockquote cite {
   color: var(--text);
   font-family: var(--font-body);
   font-size: 1rem;
+}
+
+.form-field textarea {
+  display: block;
+  resize: vertical;
 }
 
 .form-field input:focus,
@@ -1581,6 +1628,41 @@ html.js-anim .reveal.is-in {
 }
 .slide-home__logo[data-parallax] {
   will-change: translate;
+}
+
+/* --- Touch targets -------------------------------------------------- */
+
+/* Text links are only ~20px tall. On touch devices and in the collapsed
+   layout they get a full-height hit area; the text itself does not grow. */
+@media (pointer: coarse), (max-width: 860px) {
+  .nav__brand,
+  .nav__links a,
+  .card__links a,
+  .contact-info a,
+  .social-list a,
+  .mini-footer__social a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+  }
+
+  .nav__brand {
+    min-width: var(--tap-min);
+  }
+
+  .social-list,
+  .footer__social,
+  .mini-footer__social {
+    row-gap: 0;
+  }
+
+  .contact-info h3 {
+    margin-bottom: 0;
+  }
+
+  .contact-info .info-block {
+    margin-bottom: 1.25rem;
+  }
 }
 
 /* --- Reduced motion: stop all of the above ------------------------- */

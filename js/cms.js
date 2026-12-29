@@ -163,7 +163,7 @@
         .map(function (m) {
           var photo = m.photo
             ? '<div class="member__photo" style="padding:0;overflow:hidden;">' +
-              '<img src="' + esc(m.photo) + '" alt="' + esc(m.name) +
+              '<img loading="lazy" decoding="async" src="' + esc(m.photo) + '" alt="' + esc(m.name) +
               '" style="width:100%;height:100%;object-fit:cover;border-radius:18px;" /></div>'
             : '<div class="member__photo">Photo</div>';
           return (
@@ -185,6 +185,30 @@
 
   /* ---- music ------------------------------------------------------- */
 
+  // Preview clips play on hover. Touch screens have none, so there a tap on
+  // the artwork starts and stops the clip.
+  function bindTeasers(root) {
+    var canHover = window.matchMedia("(hover: hover)").matches;
+    all(".card__art", root).forEach(function (art) {
+      var clip = art.querySelector(".card__teaser");
+      if (!clip) return;
+      var play = function () {
+        var p = clip.play();
+        if (p) p.catch(function () {}); // interrupted by a quick pause
+      };
+      if (canHover) {
+        art.addEventListener("mouseenter", play);
+        art.addEventListener("mouseleave", function () { clip.pause(); });
+      } else {
+        art.addEventListener("click", function () {
+          if (!clip.paused) { clip.pause(); return; }
+          all(".card__teaser", root).forEach(function (other) { other.pause(); });
+          play();
+        });
+      }
+    });
+  }
+
   function renderMusic(d) {
     if (!d) return;
     renderHeader(d);
@@ -204,17 +228,18 @@
           // off that fade, and preload="metadata" (rather than "none")
           // gets its first frame on screen without a hover, tap, or
           // downloading the whole clip up front. Either way, playback
-          // itself is still hover-only.
+          // itself waits for hover, or a tap on touch (see bindTeasers).
           var teaser = r.teaser
             ? '<video class="card__teaser' + (r.cover ? "" : " card__teaser--solo") +
-              '" src="' + esc(r.teaser) +
+              // #t: iOS Safari paints no first frame without a start time
+              '" src="' + esc(r.teaser) + "#t=0.001" +
               '" muted loop playsinline preload="' + (r.cover ? "none" : "metadata") +
-              '" onmouseenter="this.play()" onmouseleave="this.pause()"></video>'
+              '"></video>'
             : "";
           var art = r.cover || r.teaser
             ? '<div class="card__art" style="padding:0;">' +
               (r.cover
-                ? '<img src="' + esc(r.cover) + '" alt="' + esc(r.title) +
+                ? '<img loading="lazy" decoding="async" src="' + esc(r.cover) + '" alt="' + esc(r.title) +
                   '" style="width:100%;height:100%;object-fit:cover;" />'
                 : "") +
               teaser +
@@ -246,6 +271,7 @@
           );
         })
         .join("");
+      bindTeasers(grid);
     }
   }
 

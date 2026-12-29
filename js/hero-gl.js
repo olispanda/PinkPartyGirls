@@ -68,6 +68,7 @@
     "varying vec2 vUv;",
     "uniform sampler2D uVideo;",
     "uniform sampler2D uLogo;",
+    "uniform float uLogoOwn;", // 1: draw the logo in its own colours
     "uniform sampler2D uPage;",
     "uniform vec2 uRes;",
     "uniform vec2 uVideoRes;",
@@ -178,8 +179,8 @@
     " col=mix(col,vec3(washG),0.55*(1.0-smoothstep(0.0,1.0,d)));",
     " vec2 luv=(frag-uLogoRect.xy)/uLogoRect.zw;",
     " if(luv.x>=0.0&&luv.x<=1.0&&luv.y>=0.0&&luv.y<=1.0){",
-    "  float a=texture2D(uLogo,luv).a;",
-    "  col=mix(col,uAccent,a);}",
+    "  vec4 lg=texture2D(uLogo,luv);",
+    "  col=mix(col,mix(uAccent,lg.rgb,uLogoOwn),lg.a);}",
     " col=mix(col,txt.rgb,txt.a);",
     " return vec4(col,1.0);}",
 
@@ -349,7 +350,7 @@
 
     var U = {};
     [
-      "uVideo", "uLogo", "uRes", "uVideoRes", "uLogoRect", "uHeroRect", "uPage", "uPageSize", "uScroll", "uHasPage", "uBubble",
+      "uVideo", "uLogo", "uLogoOwn", "uRes", "uVideoRes", "uLogoRect", "uHeroRect", "uPage", "uPageSize", "uScroll", "uHasPage", "uBubble",
       "uRadius", "uAlpha", "uTime", "uAccent", "uHasVideo"
     ].forEach(function (n) {
       U[n] = gl.getUniformLocation(prog, n);
@@ -374,7 +375,20 @@
 
     /* The wordmark is drawn into a canvas at its on-screen size rather than
        handed over as an SVG: only its alpha is used, the colour comes from
-       --accent in the shader, so the hue picker keeps working. */
+       --accent in the shader, so the hue picker keeps working.
+
+       Except when the upload has no transparency (a JPG, or a PNG with a
+       solid background): its alpha is 1 everywhere and the tint would turn it
+       into a blank pink square. Those are drawn in their own colours. */
+    function isOpaque(cx, w, h) {
+      try {
+        var px = cx.getImageData(0, 0, w, h).data;
+        for (var i = 3; i < px.length; i += 4) if (px[i] < 250) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
     var logoReady = false;
     function loadLogo() {
       var img = new Image();
@@ -388,6 +402,7 @@
         c.height = h;
         var cx = c.getContext("2d");
         cx.drawImage(img, 0, 0, w, h);
+        gl.uniform1f(U.uLogoOwn, isOpaque(cx, w, h) ? 1 : 0);
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, logoTex);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -397,6 +412,8 @@
       img.src = logoImg.currentSrc || logoImg.src;
     }
     loadLogo();
+    // js/cms.js may swap the logo after this has run; pick up the new file.
+    logoImg.addEventListener("load", loadLogo);
 
     document.body.appendChild(canvas);
 
@@ -565,7 +582,23 @@
         var e2 = kids[i];
         var s2 = getComputedStyle(e2);
         var bw = parseFloat(s2.borderTopWidth) || 0;
-        if (!bw || s2.borderTopStyle === "none") continue;
+        if (s2.borderTopStyle === "none") bw = 0;
+        var bb2 = s2.borderBottomStyle === "none" ? 0 : parseFloat(s2.borderBottomWidth) || 0;
+        // Rules rather than boxes: the show list has a line on top, its rows
+        // one underneath, and neither has sides.
+        if ((bw || bb2) && !(parseFloat(s2.borderLeftWidth) || 0)) {
+          var rr = e2.getBoundingClientRect();
+          if (bw) {
+            cx.fillStyle = s2.borderTopColor;
+            cx.fillRect(rr.left, rr.top + sy, rr.width, bw);
+          }
+          if (bb2) {
+            cx.fillStyle = s2.borderBottomColor;
+            cx.fillRect(rr.left, rr.bottom + sy - bb2, rr.width, bb2);
+          }
+          continue;
+        }
+        if (!bw) continue;
         var br = parseFloat(s2.borderRadius) || 0;
         cx.strokeStyle = s2.borderTopColor;
         cx.lineWidth = bw;
@@ -676,12 +709,18 @@
       canvas.style.width = W + "px";
       canvas.style.height = H + "px";
       gl.viewport(0, 0, canvas.width, canvas.height);
-      loadLogo(); // redraw at the new size, so it stays sharp
     }
     resize();
+    /* Phones fire resize whenever the address bar slides in or out, i.e. in
+       the middle of scrolling. Nothing reflows then, so the costly parts (the
+       wordmark and the text layer) are only redone if the layout did change. */
     window.addEventListener("resize", function () {
+      var oldW = W, oldDPR = DPR;
       resize();
-      buildTextLayer();
+      if (W !== oldW || DPR !== oldDPR || document.documentElement.scrollHeight !== pageH) {
+        loadLogo();
+        buildTextLayer();
+      }
     }, { passive: true });
     // Fonts change the line boxes, so wait for them before measuring.
     if (document.fonts && document.fonts.ready) {
@@ -767,7 +806,9 @@
       pos.y += pos.vy;
       alpha += (alphaTarget - alpha) * 0.16;
 
-      if (video && video.readyState >= 2 && video.videoWidth) {
+      // No point uploading video frames while the hero is scrolled away.
+      var heroVisible = hero.getBoundingClientRect().bottom > 0;
+      if (heroVisible && video && video.readyState >= 2 && video.videoWidth) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, videoTex);
         try {

@@ -48,9 +48,9 @@
     var w = img.naturalWidth, h = img.naturalHeight;
     if (!w || !h) return;
     // Photos run a few hundred px on screen at most — cap the one-time pixel
-    // loop (and the resulting data URL) well above that instead of at full
-    // upload resolution.
-    var scale = Math.min(1, 1600 / Math.max(w, h));
+    // loop (and the resulting data URL) at what a 2x display can show. It
+    // runs on the main thread, so every extra pixel is scroll jank on phones.
+    var scale = Math.min(1, 1100 / Math.max(w, h));
     var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
 
     var canvas = document.createElement("canvas");
